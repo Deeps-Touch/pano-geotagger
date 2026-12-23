@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>全景打点台 · GeoTag Studio</title>
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="/vendor/pannellum/pannellum.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true">
+      <svg viewBox="0 0 48 48" width="34" height="34">
+        <defs>
+          <linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#63a4ff"/><stop offset="1" stop-color="#7c6cff"/>
+          </linearGradient>
+        </defs>
+        <circle cx="24" cy="24" r="19" fill="none" stroke="url(#lg1)" stroke-width="2.6"/>
+        <ellipse cx="24" cy="24" rx="8.5" ry="19" fill="none" stroke="url(#lg1)" stroke-width="2" opacity=".85"/>
+        <path d="M5.5 24h37" stroke="url(#lg1)" stroke-width="2" opacity=".85"/>
+        <path d="M8.6 13.5c8.5 4 22.3 4 30.8 0M8.6 34.5c8.5-4 22.3-4 30.8 0" fill="none" stroke="url(#lg1)" stroke-width="1.8" opacity=".55"/>
+        <circle cx="33.5" cy="15.5" r="3.4" fill="#35d39a" stroke="#0b111c" stroke-width="1.6"/>
+      </svg>
+    </div>
+    <div class="brand-txt">
+      <strong>全景打点台</strong>
+      <span>GeoTag Studio · 360° 全景 / 普通照片 GPS 标注</span>
+    </div>
+  </div>
+
+  <div class="progress-wrap">
+    <div class="progress-info">
+      <span id="progText">已标注 0 / 0</span>
+      <i class="sep"></i>
+      <span id="progSub" class="muted">正在载入…</span>
+    </div>
+    <div class="progress-bar"><i id="progBar"></i></div>
+  </div>
+
+  <div class="actions">
+    <button class="btn ghost" id="btnImport" title="导入之前导出的 gps.json">
+      <svg viewBox="0 0 24 24" width="15" height="15"><path d="M12 3v11m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      导入坐标
+    </button>
+    <input type="file" id="fileImport" accept=".json,application/json" hidden>
+    <button class="btn ghost" id="btnExport" title="把当前所有坐标导出为 gps.json">
+      <svg viewBox="0 0 24 24" width="15" height="15"><path d="M12 15V4m0 0L8 8m4-4l4 4M4 16v3a2 2 0 002 2h12a2 2 0 002-2v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      导出坐标
+    </button>
+    <button class="btn primary" id="btnApply" title="把所有坐标与全景信息写入图片，输出到「处理后」">
+      <svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 12.5l4.2 4.2L19 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      写入图片
+    </button>
+  </div>
+</header>
+
+<main class="workspace">
+  <!-- 左侧列表 -->
+  <aside class="sidebar panel">
+    <div class="side-head">
+      <div class="search">
+        <svg viewBox="0 0 24 24" width="15" height="15"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-3.6-3.6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input id="search" type="text" placeholder="搜索文件名 / 型号…" autocomplete="off" spellcheck="false">
+        <button id="searchClear" class="search-clear" hidden title="清空">×</button>
+      </div>
+      <div class="chips" id="chips">
+        <button class="chip on" data-f="all">全部 <b id="cAll">0</b></button>
+        <button class="chip" data-f="untagged">未标注 <b id="cUntagged">0</b></button>
+        <button class="chip" data-f="tagged">已标注 <b id="cTagged">0</b></button>
+        <button class="chip" data-f="360">360° 全景 <b id="c360">0</b></button>
+        <button class="chip" data-f="normal">普通图片 <b id="cNormal">0</b></button>
+      </div>
+      <div class="side-opts">
+        <label class="switch"><input type="checkbox" id="autoNext" checked><i></i><span>打点后自动跳到下一张未标注</span></label>
+        <button class="mini" id="btnJump" title="跳到下一张未标注 (N)">下一张未标注</button>
+      </div>
+    </div>
+    <div class="list" id="list"></div>
+    <div class="side-foot"><span class="okdot"></span><span id="saveHint">进度自动保存到本地</span></div>
+  </aside>
+
+  <!-- 中间预览 -->
+  <section class="center">
+    <div class="stage panel" id="stage">
+      <div class="stage-top">
+        <div class="kindtag" id="stageKind">—</div>
+        <div class="seg" id="viewSeg" hidden>
+          <button data-v="sphere" class="on">球面预览</button>
+          <button data-v="flat">平面展开</button>
+        </div>
+      </div>
+      <div class="flat-wrap" id="flatWrap"><img id="flatImg" alt=""></div>
+      <div class="pano-wrap" id="panoWrap" hidden>
+        <div id="pano"></div>
+        <div class="pano-hint">按住拖动环视 · 滚轮缩放</div>
+        <div class="pano-mask" id="panoMask">球面预览载入中…</div>
+      </div>
+      <div class="stage-empty" id="stageEmpty">从左侧选择一张图片</div>
+    </div>
+    <div class="infobar panel">
+      <div class="info-main">
+        <div class="info-name" id="infoName">—</div>
+        <div class="info-sub" id="infoSub">—</div>
+      </div>
+      <div class="info-chips" id="infoChips"></div>
+    </div>
+  </section>
+
+  <!-- 右侧地图 + GPS -->
+  <aside class="right">
+    <div class="map-card panel">
+      <div class="map-head">
+        <span class="ttl">
+          <svg viewBox="0 0 24 24" width="15" height="15"><path d="M12 21s7-5.6 7-11.4A7 7 0 005 9.6C5 15.4 12 21 12 21z" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="9.6" r="2.4" fill="currentColor"/></svg>
+          地图选点
+        </span>
+        <div class="seg small" id="baseSeg">
+          <button data-b="amap" class="on">高德街道</button>
+          <button data-b="sat">卫星影像</button>
+        </div>
+      </div>
+      <div id="map" class="map"></div>
+      <div class="map-foot">
+        <span id="cursorInfo" class="mono">移动鼠标查看经纬度</span>
+        <span class="muted">单击地图即打点</span>
+      </div>
+    </div>
+
+    <div class="gps-card panel">
+      <div class="gps-head">
+        <span class="ttl">当前图片 GPS</span>
+        <span class="pill" id="gpsPill">未标注</span>
+      </div>
+      <div class="gps-grid">
+        <label class="field"><span>纬度 Lat</span><input id="inLat" type="text" inputmode="decimal" placeholder="点击地图选点" autocomplete="off" spellcheck="false"></label>
+        <label class="field"><span>经度 Lng</span><input id="inLng" type="text" inputmode="decimal" placeholder="点击地图选点" autocomplete="off" spellcheck="false"></label>
+        <label class="field"><span>海拔 m <em>可选</em></span><input id="inAlt" type="text" inputmode="decimal" placeholder="—" autocomplete="off" spellcheck="false"></label>
+        <label class="field"><span>初始朝向 ° <em>仅 360 可选</em></span><input id="inHeading" type="text" inputmode="decimal" placeholder="—" autocomplete="off" spellcheck="false"></label>
+      </div>
+      <div class="dms mono" id="dmsLine">尚未打点</div>
+      <div class="gps-btns">
+        <button class="btn tiny" id="btnApplyCoord">应用输入</button>
+        <button class="btn tiny" id="btnReuse">复用上一张坐标</button>
+        <button class="btn tiny" id="btnCopy">复制坐标</button>
+        <button class="btn tiny danger" id="btnClear">清除</button>
+      </div>
+      <div class="tip">坐标按 <b>WGS-84</b> 写入 EXIF；地图单击即可打点，拖动手图钉可微调，所有修改自动保存。</div>
+    </div>
+  </aside>
+</main>
+
+<!-- 写入弹窗 -->
+<div class="modal-mask" id="modalMask" hidden>
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="modal-head">
+      <div class="modal-ico" id="modalIco">
+        <svg viewBox="0 0 24 24" width="22" height="22"><path d="M12 3v11m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 002 2h12a2 2 0 002-2v-2" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <div><h3 id="modalTitle">写入图片</h3><p id="modalDesc" class="muted"></p></div>
+      <button class="modal-x" id="modalClose" hidden>×</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-foot" id="modalFoot"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script src="/vendor/pannellum/pannellum.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

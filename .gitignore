@@ -1,0 +1,16 @@
+# 桌面版运行态
+desktop/.venv/
+desktop/cache/
+desktop/data/points.json
+desktop/data/applied.json
+desktop/data/scan.log
+__pycache__/
+*.pyc
+
+# 系统 / 编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+node_modules/
+*.log
