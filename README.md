@@ -2,8 +2,9 @@
 
 给照片批量加上 **GPS 坐标** 与 **360° 全景信息** 的小工具：上传照片 → 在地图上点一下打点 → 写入 EXIF / GPano XMP → 回读校验 → 打包下载。
 
-**在线版（GitHub Pages，打开即用，无需安装）**：`https://<your-name>.github.io/pano-geotagger/`
-（部署后把 `<your-name>` 换成你的 GitHub 用户名）
+**在线体验（GitHub Pages，打开即用，无需安装）**：<https://deeps-touch.github.io/pano-geotagger/>
+
+**源码仓库**：<https://github.com/Deeps-Touch/pano-geotagger>
 
 ![界面预览](docs/assets/screenshot.png)
 

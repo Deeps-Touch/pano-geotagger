@@ -175,6 +175,14 @@
         let name = uniqueName(f.name);
         const buf = new Uint8Array(await f.arrayBuffer());
         const info = core.readFileInfo(buf, f.name);
+        if (!info.dt) {
+          // 源文件没有拍摄时间：用文件修改时间（本机时区）兜底，保证输出 EXIF 完整
+          const d = new Date(f.lastModified || Date.now()), p2 = (x) => String(x).padStart(2, '0');
+          info.dt = d.getFullYear() + ':' + p2(d.getMonth() + 1) + ':' + p2(d.getDate()) + ' ' + p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds());
+          const off = -d.getTimezoneOffset(), sg = off >= 0 ? '+' : '-', ao = Math.abs(off);
+          info.offset = sg + p2(Math.floor(ao / 60)) + ':' + p2(ao % 60);
+          info.dtSource = 'mtime';
+        }
         let out = name.replace(/\.[^.]+$/, '') + '.jpg';
         out = uniqueOutName(out);
         const it = {

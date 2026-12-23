@@ -599,7 +599,7 @@
       var t = readTiff(bytes, exifSeg.start + 10, exifSeg.end - exifSeg.start - 10);
       var i0 = t[0], ex = t[0x8769], g = t[0x8825];
       if (!i0[0x0112] || i0[0x0112][0] !== 1) problems.push('Orientation != 1');
-      if (!ex[0x9003]) problems.push('缺少 DateTimeOriginal');
+      if (item.dt && !ex[0x9003]) problems.push('缺少 DateTimeOriginal');
       if (ex[0xA002] && ex[0xA002][0] !== item.w) problems.push('EXIF 宽度不符');
       if (ex[0xA003] && ex[0xA003][0] !== item.h) problems.push('EXIF 高度不符');
       if (item.kind === '360') {
